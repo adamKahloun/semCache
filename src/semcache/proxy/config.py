@@ -15,9 +15,9 @@ class ProxyConfig:
     policies: list[str] = field(default_factory=lambda: ["clcb", "gdsf", "slru", "lfu", "lru", "naive", "exact"])
 
     # Memory & clustering bounds
-    k: int = 64
+    k: int = 1000
     max_memory_mb: float | None = None  # Optional RAM byte cap (prompt + response + embedding)
-    max_clusters: int = 512
+    max_clusters: int = 1024
     merge_threshold: float = 0.20
     ttl_seconds: float | None = None  # None disables TTL expiration
 

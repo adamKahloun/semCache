@@ -22,7 +22,6 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import httpx
 import numpy as np
 
 from semcache.embedding import create_encoder, list_encoders
@@ -229,7 +228,11 @@ def main() -> None:
     if cfg.upstream_api_key:
         headers["Authorization"] = f"Bearer {cfg.upstream_api_key}"
 
-    client = None if args.dry_run else httpx.Client(timeout=cfg.request_timeout_s)
+    client = None
+    if not args.dry_run:
+        import httpx
+
+        client = httpx.Client(timeout=cfg.request_timeout_s)
     try:
         for i, (prompt, _, intent_name) in enumerate(stream, start=1):
             t0 = time.perf_counter()

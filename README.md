@@ -155,9 +155,14 @@ semcache-arena --encoder openai --encoder-model text-embedding-3-small --dashboa
 
 ---
 
-## Memory Sizing
+## Memory Sizing & Defaults
 
-Each cached entry (prompt, response, and embedding) takes roughly **5–8 KB** of RAM (`1,000` entries ≈ `6–8 MB`, `10,000` entries ≈ `60–80 MB`). Use `--max-memory-mb` to cap total cache memory in bytes, or `--k` to cap entry count directly.
+Each cached entry (prompt, response, and embedding) takes roughly **5–8 KB** of RAM (`1,000` entries ≈ `6–8 MB`, `10,000` entries ≈ `60–80 MB`).
+
+- **Default for `semcache.wrap()` & `semcache-proxy`:** `k = 1000` entries (~6–8 MB RAM), `max_clusters = 1024`, `max_memory_mb = None` (no byte cap unless you set one).
+- **Default for `semcache-arena`:** `k = 24` entries so eviction policies visibly compete during evaluation.
+
+Pass `--max-memory-mb` (or `max_memory_mb=128` in `semcache.wrap`) to cap actual RAM usage in bytes, or `--k` to cap entry count directly.
 
 Dollar figures shown in reports and the dashboard are **estimates** calculated from your configured token prices (`--input-per-1m` / `--output-per-1m`, defaulting to `$2.50 / 1M` input and `$10.00 / 1M` output). Token counts, hit rates, evictions, and lookup latencies are pricing-independent.
 

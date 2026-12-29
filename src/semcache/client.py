@@ -59,6 +59,16 @@ class _CachedCompletions:
         self._orig_create = orig_create
         self.arena = arena
         self.mode = mode
+        self._response_cls: type | None = None
+
+    def _restore_response(self, payload: dict[str, Any]) -> Any:
+        """Return the same Pydantic model type (e.g. ChatCompletion) that the SDK returns."""
+        if self._response_cls is not None and hasattr(self._response_cls, "model_validate"):
+            try:
+                return self._response_cls.model_validate(payload)
+            except Exception:
+                pass
+        return payload
 
     def create(self, *args: Any, **kwargs: Any) -> Any:
         # Bypass caching for streaming calls or tool/function calls
@@ -86,7 +96,7 @@ class _CachedCompletions:
                     prompt_tokens=primary.cached_entry.prompt_tokens,
                     completion_tokens=primary.cached_entry.completion_tokens,
                 )
-                return primary.cached_entry.response_payload
+                return self._restore_response(primary.cached_entry.response_payload)
         except Exception:
             # Fail-open: never break the caller's LLM request
             return self._orig_create(*args, **kwargs)
@@ -95,6 +105,8 @@ class _CachedCompletions:
         resp = self._orig_create(*args, **kwargs)
 
         try:
+            if not isinstance(resp, dict) and hasattr(resp, "model_validate"):
+                self._response_cls = type(resp)
             payload = _response_to_dict(resp)
             usage = payload.get("usage") or {}
             p_tok = int(usage.get("prompt_tokens", 0))
@@ -123,9 +135,9 @@ def wrap(
     policies: list[str] | None = None,
     encoder: str | Callable[[list[str]], Any] = "transformers",
     encoder_model: str = "sentence-transformers/all-MiniLM-L6-v2",
-    k: int = 64,
+    k: int = 1000,
     max_memory_mb: float | None = None,
-    max_clusters: int = 512,
+    max_clusters: int = 1024,
     max_dist: float | None = 0.30,
     decay: float = 0.995,
     input_per_1m_usd: float = 2.50,
