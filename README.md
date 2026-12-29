@@ -61,16 +61,24 @@ No separate server and no changes to `OPENAI_BASE_URL`. Streaming and tool-calli
 from openai import OpenAI
 import semcache
 
-# Start in shadow mode so every request still hits OpenAI
-client = semcache.wrap(OpenAI(), mode="shadow", active_policy="clcb")
+# 1. Wrap your existing OpenAI client (defaults to safe shadow mode)
+client = OpenAI()
+client = semcache.wrap(client)  # <-- only line you need to add
 
+# 2. Call OpenAI exactly like before
 response = client.chat.completions.create(
     model="gpt-4o-mini",
     messages=[{"role": "user", "content": "Where is my new card?"}],
 )
 
-# Check side-by-side results across all strategies
-print(client.semcache_arena.report())
+# 3. See which caching strategy performed best on your traffic
+report = client.semcache_arena.report()
+print("Recommended:", report["recommended_policy"])
+for row in report["leaderboard"]:
+    print(f"  {row['policy']:<6} hit={row['hit_rate_pct']}%  tokens_saved={row['tokens_saved']}")
+
+# 4. When ready, enable caching:
+# client = semcache.wrap(OpenAI(), mode="active", active_policy="clcb", max_memory_mb=128)
 ```
 
 Once you pick a winning strategy, switch `mode="active"` and optionally set `max_memory_mb=128`.
