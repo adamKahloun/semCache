@@ -15,6 +15,7 @@ class OnlineSemanticClusterer:
         max_clusters: int,
         dim: int,
         merge_threshold: float = 0.25,
+        evict_cold: bool = True,
     ):
         if max_clusters <= 0:
             raise ValueError("max_clusters must be positive.")
@@ -24,10 +25,14 @@ class OnlineSemanticClusterer:
         self.max_clusters = max_clusters
         self.dim = dim
         self.merge_threshold = merge_threshold
+        self.evict_cold = evict_cold
 
         self.centroids = np.zeros((max_clusters, dim), dtype=np.float64)
         self.counts = np.zeros(max_clusters, dtype=np.int64)
+        self.last_used = np.zeros(max_clusters, dtype=np.int64)
+        self._tick = 0
         self.num_active = 0
+        self.cluster_evictions = 0
 
     def _normalize(self, vec: np.ndarray) -> np.ndarray:
         norm = float(np.linalg.norm(vec))
@@ -41,11 +46,14 @@ class OnlineSemanticClusterer:
         Returns (arm_id, cosine_distance_to_assigned_centroid).
         """
         e = self._normalize(np.asarray(embedding, dtype=np.float64))
+        if update:
+            self._tick += 1
 
         if self.num_active == 0:
             if update:
                 self.centroids[0] = e
                 self.counts[0] = 1
+                self.last_used[0] = self._tick
                 self.num_active = 1
             return 0, 0.0
 
@@ -54,19 +62,30 @@ class OnlineSemanticClusterer:
         best_arm = int(np.argmin(dists))
         min_dist = float(dists[best_arm])
 
-        if min_dist > self.merge_threshold and self.num_active < self.max_clusters:
-            new_arm = self.num_active
-            if update:
-                self.centroids[new_arm] = e
-                self.counts[new_arm] = 1
-                self.num_active += 1
-            return new_arm, 0.0
+        if min_dist > self.merge_threshold:
+            if self.num_active < self.max_clusters:
+                new_arm = self.num_active
+                if update:
+                    self.centroids[new_arm] = e
+                    self.counts[new_arm] = 1
+                    self.last_used[new_arm] = self._tick
+                    self.num_active += 1
+                return new_arm, 0.0
+            if self.evict_cold:
+                victim = int(np.argmin(self.last_used[: self.num_active]))
+                if update:
+                    self.centroids[victim] = e
+                    self.counts[victim] = 1
+                    self.last_used[victim] = self._tick
+                    self.cluster_evictions += 1
+                return victim, 0.0
 
         if update:
             n = self.counts[best_arm]
             updated = (self.centroids[best_arm] * n + e) / (n + 1)
             self.centroids[best_arm] = self._normalize(updated)
             self.counts[best_arm] = n + 1
+            self.last_used[best_arm] = self._tick
 
         return best_arm, min_dist
 

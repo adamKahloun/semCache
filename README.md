@@ -5,6 +5,8 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+![semcache Shadow Arena dashboard](docs/dashboard.jpg)
+
 ---
 
 ## Why `semcache`?
@@ -36,7 +38,7 @@ In **shadow mode** (`mode="shadow"`):
 ## Install
 
 ```bash
-git clone <your-repo-url>
+git clone <https://github.com/adamKahloun/semCache.git>
 cd semcache
 
 # Core library (numpy only)
