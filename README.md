@@ -123,6 +123,8 @@ To add your own strategy, subclass `CachePolicy` and decorate it with `@register
 
 ## Available Embedding Backends
 
+By default, `semcache` uses **`transformers`** with **`sentence-transformers/all-MiniLM-L6-v2`** running locally on CPU (good paraphrase accuracy, zero API cost). You can swap backends anytime:
+
 | Name | Library | Notes |
 |---|---|---|
 | `transformers` *(default)* | PyTorch + Hugging Face | `sentence-transformers/all-MiniLM-L6-v2` (local CPU) |
@@ -131,7 +133,25 @@ To add your own strategy, subclass `CachePolicy` and decorate it with `@register
 | `sentence_transformers` | `sentence-transformers` | Optional wrapper |
 | `hash` | Pure NumPy | Lightweight offline testing |
 
-You can also pass any custom Python function via `create_encoder(my_func)`.
+### How to change the embedding backend
+
+**In Python (`semcache.wrap`):**
+```python
+# Switch to ONNX Runtime (fast CPU, no PyTorch needed)
+client = semcache.wrap(OpenAI(), encoder="fastembed", encoder_model="BAAI/bge-small-en-v1.5")
+
+# Switch to hosted OpenAI embeddings
+client = semcache.wrap(OpenAI(), encoder="openai", encoder_model="text-embedding-3-small")
+
+# Or pass your own custom embedding function (takes list[str], returns array of vectors)
+client = semcache.wrap(OpenAI(), encoder=my_embedding_function)
+```
+
+**On the CLI (`semcache-arena` / `semcache-proxy`):**
+```bash
+semcache-proxy --encoder fastembed --encoder-model BAAI/bge-small-en-v1.5 --dashboard
+semcache-arena --encoder openai --encoder-model text-embedding-3-small --dashboard
+```
 
 ---
 
