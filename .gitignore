@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Environment & secrets
+.env
+*.key
+
+# Generated benchmark artifacts & local traces
+benchmarks/*.csv
+benchmarks/traces/
+
+# Editors / OS
+.vscode/
+.DS_Store
+Thumbs.db

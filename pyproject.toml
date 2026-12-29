@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "semcache"
+version = "0.1.0"
+description = "Online semantic caching benchmark based on arXiv:2508.07675"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+]
+
+[project.optional-dependencies]
+embeddings = [
+    "torch",
+    "transformers",
+    "datasets",
+]
+proxy = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+]
+fastembed = [
+    "fastembed",
+]
+
+[project.scripts]
+semcache-proxy = "semcache.proxy.server:main"
+semcache-arena = "semcache.cli.arena_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
